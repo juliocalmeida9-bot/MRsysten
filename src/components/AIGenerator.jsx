@@ -1,0 +1,105 @@
+import React, { useState } from 'react';
+
+const AIGenerator = ({ tenantId = 1 }) => {
+  const [prompt, setPrompt] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+
+  const handleGenerate = async () => {
+    if (!prompt.trim()) return;
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const response = await fetch('/php/gemini_api.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          tenant_id: tenantId,
+          prompt: prompt
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha ao conectar com o servidor da IA.');
+      }
+
+      const data = await response.json();
+      setResult(data);
+    } catch (err) {
+      console.error(err);
+      setError(err.message || 'Erro desconhecido.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', marginTop: '1rem' }}>
+      <h3 style={{ marginBottom: '1rem', color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span>🤖</span> IA Generativa - Marcenaria 4.0
+      </h3>
+      <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+        Descreva o que deseja projetar (ex: "Criar um balcão de cozinha com 120cm de largura, branco de 15mm"). A nossa IA utilizará as regras do seu estoque.
+      </p>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <textarea 
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder="Descreva o móvel aqui..."
+          rows={3}
+          style={{ 
+            width: '100%', 
+            padding: '1rem', 
+            background: 'rgba(0,0,0,0.3)', 
+            color: '#fff', 
+            border: '1px solid var(--glass-border)', 
+            borderRadius: 'var(--radius-md)', 
+            outline: 'none',
+            resize: 'vertical',
+            fontFamily: 'inherit'
+          }}
+        />
+
+        <button 
+          className="primary" 
+          onClick={handleGenerate} 
+          disabled={loading || !prompt.trim()}
+          style={{ alignSelf: 'flex-start', padding: '0.8rem 1.5rem', opacity: loading ? 0.7 : 1 }}
+        >
+          {loading ? '🧠 Processando IA (Buscando Regras)...' : '✨ Gerar Projeto 3D'}
+        </button>
+      </div>
+
+      {error && (
+        <div style={{ marginTop: '1rem', padding: '1rem', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-error)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 'var(--radius-md)' }}>
+          {error}
+        </div>
+      )}
+
+      {result && (
+        <div style={{ marginTop: '1.5rem' }}>
+          <h4 style={{ marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--status-success)' }}>JSON Gerado (Pronto para o Motor 3D):</h4>
+          <pre style={{ 
+            background: 'rgba(0,0,0,0.5)', 
+            padding: '1rem', 
+            borderRadius: 'var(--radius-md)', 
+            overflowX: 'auto',
+            fontSize: '0.8rem',
+            color: 'var(--text-dim)',
+            border: '1px solid var(--glass-border)'
+          }}>
+            {JSON.stringify(result, null, 2)}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AIGenerator;
