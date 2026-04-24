@@ -6,10 +6,17 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost/MRsysten/php',
+      '/php': {
+        target: 'http://localhost/MRsysten',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/api.php')
+        secure: false,
+        rewrite: (path) => path
+      },
+      '/api': {
+        target: 'http://localhost/MRsysten/php/api.php',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '')
       }
     }
   }

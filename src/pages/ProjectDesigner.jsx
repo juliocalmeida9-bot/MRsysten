@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useUser } from '../context/UserContext';
 import NeonBall from '../components/NeonBall';
-import AIGenerator from '../components/AIGenerator';
-import { Environment3DProvider } from '../context/Environment3DContext';
+import AIRoomGenerator from '../components/AIRoomGenerator';
+import { Environment3DProvider, useEnvironment3D } from '../context/Environment3DContext';
 import Environment3D from '../components/3d/Environment3D';
 import WorkspaceUI from '../components/3d/ui/WorkspaceUI';
+import { Link } from 'react-router-dom';
 
 
 const ProjectDesigner = () => {
@@ -160,7 +161,26 @@ const ProjectDesigner = () => {
                         </span>
                       </td>
                       <td style={{ padding: '0.8rem' }}>
-                        <button style={{ background: 'none', color: 'var(--neon-cyan)', border: '1px solid rgba(0,242,255,0.3)', padding: '0.3rem 0.6rem', fontSize: '0.7rem', cursor: 'pointer' }}>Iniciar Projeto</button>
+                        <Link 
+                          to={`/modulation/${c.id}`} 
+                          target="_blank" 
+                          style={{ 
+                            display: 'inline-block',
+                            background: 'none', 
+                            color: 'var(--neon-cyan)', 
+                            border: '1px solid rgba(0,242,255,0.3)', 
+                            padding: '0.3rem 0.6rem', 
+                            fontSize: '0.7rem', 
+                            textDecoration: 'none',
+                            borderRadius: '4px',
+                            transition: '0.2s',
+                            cursor: 'pointer' 
+                          }}
+                          onMouseOver={(e) => e.target.style.background = 'rgba(0,242,255,0.1)'}
+                          onMouseOut={(e) => e.target.style.background = 'none'}
+                        >
+                          Iniciar Projeto
+                        </Link>
                       </td>
                     </tr>
                   ))}
@@ -172,13 +192,15 @@ const ProjectDesigner = () => {
 
         {/* ESTÁGIO 2: MODULAÇÃO */}
         {activeStage === 2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            <div style={{ position: 'relative', flex: 1, borderRadius: 'var(--radius-lg)', overflow: 'hidden', minHeight: '600px', border: '1px solid var(--glass-border)' }}>
-              <Environment3D />
-              <WorkspaceUI />
-            </div>
-            {/* INJEÇÃO DO GERADOR DE IA */}
-            <AIGenerator tenantId={user?.tenant_id || 1} />
+          <div style={{ position: 'relative', height: '100%', width: '100%', overflow: 'hidden', borderRadius: 'var(--radius-lg)', border: '1px solid var(--glass-border)' }}>
+             {/* 3D VIEWPORT */}
+             <Environment3D />
+             
+             {/* HUD OVERLAY */}
+             <WorkspaceUI />
+
+             {/* FLOATING AI ASSISTANT SIDEBAR */}
+             <AIRoomGeneratorConnected tenantId={user?.tenant_id || 1} />
           </div>
         )}
 
@@ -296,10 +318,89 @@ const ProjectDesigner = () => {
         )}
       </main>
 
-      <NeonBall />
+      <NeonBall context={{
+        page: 'Project Designer',
+        active_stage: activeStage,
+        active_stage_title: activeStageData?.title || 'Unknown'
+      }} />
       </div>
     </Environment3DProvider>
   );
 };
 
 export default ProjectDesigner;
+
+/**
+ * AIRoomGeneratorConnected — Wires AI output directly into the 3D scene context
+ * Now integrated as a conditional floating side panel.
+ */
+function AIRoomGeneratorConnected({ tenantId }) {
+  const { setModules, showAIAssistant, setShowAIAssistant } = useEnvironment3D();
+
+  const handleGenerated = (sceneData) => {
+    if (!sceneData || sceneData.error) {
+      console.warn('IA retornou erro ou dados inválidos:', sceneData);
+      return;
+    }
+    
+    // Update the modules in the 3D context
+    if (sceneData.modules) {
+      setModules(sceneData.modules);
+    }
+    
+    // Auto-close AI panel after successful generation to show the result
+    setShowAIAssistant(false);
+  };
+
+  if (!showAIAssistant) return null;
+
+  return (
+    <div 
+      className="animate-slide-in"
+      style={{
+        position: 'absolute',
+        top: '20px',
+        right: '20px',
+        bottom: '80px',
+        width: '400px',
+        background: 'rgba(15, 20, 25, 0.9)',
+        backdropFilter: 'blur(20px)',
+        borderRadius: '24px',
+        border: '1px solid rgba(0, 242, 255, 0.2)',
+        padding: '1.5rem',
+        zIndex: 100,
+        display: 'flex',
+        flexDirection: 'column',
+        boxShadow: '-10px 0 30px rgba(0,0,0,0.5)',
+        pointerEvents: 'auto'
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+        <h3 style={{ color: 'var(--neon-cyan)', fontSize: '1rem', fontWeight: 800 }}>✨ ASSISTENTE DE DESIGN IA</h3>
+        <button 
+          onClick={() => setShowAIAssistant(false)}
+          style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '1.5rem', cursor: 'pointer' }}
+        >
+          ×
+        </button>
+      </div>
+      
+      <div style={{ flex: 1, overflowY: 'auto' }}>
+        <AIRoomGenerator 
+          tenantId={tenantId} 
+          onGenerated={handleGenerated} 
+        />
+      </div>
+
+      <style>{`
+        @keyframes slide-in {
+          from { opacity: 0; transform: translateX(30px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide-in {
+          animation: slide-in 0.3s ease-out forwards;
+        }
+      `}</style>
+    </div>
+  );
+}

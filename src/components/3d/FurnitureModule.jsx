@@ -1,30 +1,36 @@
 import React from 'react';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import FurniturePiece from './FurniturePiece';
 import { useEnvironment3D } from '../../context/Environment3DContext';
 
 export default function FurnitureModule({ module }) {
-  const { setSelectedModuleId, selectedModuleId, setSelectedPieceId } = useEnvironment3D();
+  const { setSelectedModuleId, setSelectedPieceId } = useEnvironment3D();
 
   const handlePointerDown = (e) => {
-    // Only select the module if we clicked on the module background itself without hitting a piece, or if we want group selection.
-    // In our case, clicking pieces handles its own selection. Clicking the general module could highlight all.
-    e.stopPropagation();
+    // Babylon JS event provides pickInfo
     setSelectedModuleId(module.id);
     setSelectedPieceId(null);
   };
 
+  const position = new Vector3(
+    module.position[0] || 0,
+    module.position[1] || 0,
+    module.position[2] || 0
+  );
+
   return (
-    <group 
-      position={module.position} 
+    <transformNode 
+      name={`module-${module.id}`} 
+      position={position} 
       onPointerDown={handlePointerDown}
     >
-      {module.pieces.map(piece => (
+      {module.pieces && module.pieces.map(piece => (
         <FurniturePiece 
           key={piece.id} 
           piece={piece} 
           moduleId={module.id} 
         />
       ))}
-    </group>
+    </transformNode>
   );
 }

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono&display=swap');
+/* Fonts preloaded in index.html */
 
 :root {
   /* Core Colors */
@@ -19,10 +19,10 @@
   --status-info: #3b82f6;
 
   /* Typography */
-  --text-main: #e2e8f0;
+  --text-main: #f1f5f9;
   --text-muted: #94a3b8;
-  --text-dim: #64748b;
-  --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-primary: 'Lato', sans-serif;
+  --font-secondary: 'Nunito Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Effects */
@@ -48,7 +48,7 @@
 body {
   background-color: var(--bg-deep);
   color: var(--text-main);
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -89,8 +89,9 @@ body {
 /* Typography styles */
 h1, h2, h3, h4 {
   color: #fff;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-secondary);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 a {
@@ -106,7 +107,7 @@ a:hover {
 
 button {
   cursor: pointer;
-  font-family: var(--font-sans);
+  font-family: var(--font-primary);
   border: none;
   border-radius: var(--radius-md);
   transition: var(--transition-smooth);

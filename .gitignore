@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Sensitive / Test files
+php/test_gemini.php
+test_*.php
+*.env
+.env*

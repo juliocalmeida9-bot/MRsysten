@@ -1,0 +1,70 @@
+/* 
+  Splash Screen / Loader Styles
+  Based on "Marcenaria Diferente" reference
+*/
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Lato', 'Nunito Sans', sans-serif;
+}
+
+#app-loader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #111827; /* Deep midnight background */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    flex-direction: column;
+}
+
+.loader-content {
+    text-align: center;
+}
+
+.loader {
+    margin-bottom: 20px;
+}
+
+.loader img {
+    filter: invert(100%) sepia(100%) saturate(0%) hue-rotate(288deg) brightness(102%) contrast(102%);
+    animation: rotate 2s linear infinite;
+}
+
+.loader-text {
+    font-family: 'Lato', sans-serif;
+    font-size: 1.2rem;
+    color: #ffffff;
+    letter-spacing: 2px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.loader-sub {
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-top: 8px;
+    letter-spacing: 1px;
+}
+
+@keyframes rotate {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Smooth transition when loader is hidden */
+#app-loader.hidden {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s ease-out, visibility 0.5s;
+}

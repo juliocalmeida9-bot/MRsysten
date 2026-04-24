@@ -4,6 +4,9 @@ import { UserProvider, useUser, ROLES } from './context/UserContext';
 import Login from './pages/Login';
 import AdminDashboard from './pages/AdminDashboard';
 import ProjectDesigner from './pages/ProjectDesigner';
+import BedroomDesigner from './pages/BedroomDesigner';
+import ModulationWorkspace from './pages/ModulationWorkspace';
+import { Environment3DProvider } from './context/Environment3DContext';
 
 // Componente para proteger rotas por nível de acesso
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -55,6 +58,42 @@ function App() {
               ROLES.SAAS_MASTER
             ]}>
               <ProjectDesigner />
+            </ProtectedRoute>
+          } 
+        />
+
+        <Route 
+          path="/quarto3d" 
+          element={
+            <ProtectedRoute allowedRoles={[
+              ROLES.VENDEDOR, 
+              ROLES.PROJETISTA, 
+              ROLES.PRODUCAO, 
+              ROLES.FINANCEIRO, 
+              ROLES.MONTADOR,
+              ROLES.ADMIN, 
+              ROLES.SAAS_MASTER
+            ]}>
+              <BedroomDesigner />
+            </ProtectedRoute>
+          } 
+        />
+
+        <Route 
+          path="/modulation/:projectId" 
+          element={
+            <ProtectedRoute allowedRoles={[
+              ROLES.VENDEDOR, 
+              ROLES.PROJETISTA, 
+              ROLES.PRODUCAO, 
+              ROLES.FINANCEIRO, 
+              ROLES.MONTADOR,
+              ROLES.ADMIN, 
+              ROLES.SAAS_MASTER
+            ]}>
+              <Environment3DProvider>
+                <ModulationWorkspace />
+              </Environment3DProvider>
             </ProtectedRoute>
           } 
         />

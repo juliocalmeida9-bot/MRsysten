@@ -1,13 +1,100 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>init_vite</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    
+    <!-- SEO -->
+    <meta name="robots" content="noindex" />
+    <meta name="googlebot" content="noindex" />
+
+    <!-- Cache -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+
+    <!-- Splash Screen/Loader Styles -->
+    <link rel="stylesheet" type="text/css" href="loader.css" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Lato -->
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900&display=swap"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+
+    <!-- Nunito Sans -->
+    <link
+      rel="preload"
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,200;0,300;0,400;0,600;0,700;0,800;0,900&display=swap"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,200;0,300;0,400;0,600;0,700;0,800;0,900&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+
+    <!-- Font Awesome Pro -->
+    <link
+      rel="preload"
+      href="https://cdn.jsdelivr.net/gh/hung1001/font-awesome-pro@4cac1a6/css/all.css"
+      as="style"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link
+        href="https://cdn.jsdelivr.net/gh/hung1001/font-awesome-pro@4cac1a6/css/all.css"
+        rel="stylesheet"
+        type="text/css"
+      />
+    </noscript>
+
+    <!-- Vite Error Handling -->
+    <script>
+      window.addEventListener('vite:preloadError', () => {
+        window.location.reload();
+      });
+    </script>
+
+    <title>Marcenaria Rápida - Inteligência & Design</title>
   </head>
+
   <body>
+    <!-- Splash Screen -->
+    <div id="app-loader">
+      <div class="loader-content">
+        <div class="loader">
+          <img
+            src="loading-serra.svg"
+            width="60"
+            height="60"
+            alt="ícone de serra rodando"
+          />
+        </div>
+        <div class="loader-text">Carregando Sistema...</div>
+        <div class="loader-sub">Marcenaria Rápida v2.0</div>
+      </div>
+    </div>
+
+    <!-- App Root -->
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+
+    <script type="module" src="src/main.jsx"></script>
   </body>
 </html>

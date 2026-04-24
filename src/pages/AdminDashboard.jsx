@@ -402,7 +402,13 @@ const AdminDashboard = () => {
         )}
       </main>
 
-      <NeonBall />
+      <NeonBall context={{
+        page: 'Admin Dashboard',
+        active_tab: activeTab,
+        total_clients: clients.length,
+        total_projects: projects.length,
+        api_status: apiConfig?.GEMINI_API_KEY ? 'Online' : 'Offline'
+      }} />
     </div>
   );
 };
