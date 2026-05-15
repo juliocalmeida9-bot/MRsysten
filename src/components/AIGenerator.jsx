@@ -2,9 +2,21 @@ import React, { useState } from 'react';
 
 const AIGenerator = ({ tenantId = 1 }) => {
   const [prompt, setPrompt] = useState('');
+  const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleGenerate = async () => {
     if (!prompt.trim()) return;
@@ -20,7 +32,8 @@ const AIGenerator = ({ tenantId = 1 }) => {
         },
         body: JSON.stringify({
           tenant_id: tenantId,
-          prompt: prompt
+          prompt: prompt,
+          image: image // Envia a imagem em Base64 se existir
         })
       });
 
@@ -41,17 +54,44 @@ const AIGenerator = ({ tenantId = 1 }) => {
   return (
     <div className="glass-panel" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', marginTop: '1rem' }}>
       <h3 style={{ marginBottom: '1rem', color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <span>🤖</span> IA Generativa - Marcenaria 4.0
+        <span>🤖</span> IA Marcenaria - Fluxo de Design
       </h3>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>
-        Descreva o que deseja projetar (ex: "Criar um balcão de cozinha com 120cm de largura, branco de 15mm"). A nossa IA utilizará as regras do seu estoque.
+        1. Tire uma foto do ambiente (opcional). <br/>
+        2. Descreva os móveis que deseja posicionar. <br/>
+        A IA fará a proporção real e gerará o layout 3D.
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+           <label style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>Foto do Ambiente (Opcional):</label>
+           <input 
+            type="file" 
+            accept="image/*" 
+            onChange={handleImageChange}
+            style={{ 
+              fontSize: '0.8rem', 
+              color: 'var(--text-muted)',
+              background: 'rgba(255,255,255,0.05)',
+              padding: '0.5rem',
+              borderRadius: 'var(--radius-sm)'
+            }}
+           />
+           {image && (
+             <div style={{ marginTop: '0.5rem', position: 'relative', width: 'fit-content' }}>
+               <img src={image} alt="Preview" style={{ height: '80px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--neon-cyan)' }} />
+               <button 
+                onClick={() => setImage(null)}
+                style={{ position: 'absolute', top: '-5px', right: '-5px', background: 'red', border: 'none', borderRadius: '50%', width: '20px', height: '20px', color: 'white', cursor: 'pointer', fontSize: '10px' }}
+               >X</button>
+             </div>
+           )}
+        </div>
+
         <textarea 
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Descreva o móvel aqui..."
+          placeholder="Ex: Criar um guarda-roupa de 3 portas na parede da esquerda..."
           rows={3}
           style={{ 
             width: '100%', 
@@ -72,7 +112,7 @@ const AIGenerator = ({ tenantId = 1 }) => {
           disabled={loading || !prompt.trim()}
           style={{ alignSelf: 'flex-start', padding: '0.8rem 1.5rem', opacity: loading ? 0.7 : 1 }}
         >
-          {loading ? '🧠 Processando IA (Buscando Regras)...' : '✨ Gerar Projeto 3D'}
+          {loading ? '🧠 Analisando Ambiente & Gerando...' : '✨ Gerar Projeto Proporcional'}
         </button>
       </div>
 

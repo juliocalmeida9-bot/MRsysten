@@ -32,7 +32,7 @@ const GeminiDebugger = () => {
         console.warn('Não foi possível listar modelos:', e);
       }
 
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
       
       const result = await model.generateContent("Diga 'Conexão OK' se estiver funcionando.");
       const text = result.response.text();
@@ -92,7 +92,7 @@ const GeminiDebugger = () => {
                 ))}
               </div>
               <p style={{ fontSize: '0.65rem', color: 'var(--text-dim)', marginTop: '0.5rem' }}>
-                Se "gemini-1.5-flash" não estiver na lista acima, sua chave não tem permissão para ele.
+                Se "gemini-3.1-flash-lite-preview" não estiver na lista acima, sua chave não tem permissão para ele.
               </p>
             </div>
           )}

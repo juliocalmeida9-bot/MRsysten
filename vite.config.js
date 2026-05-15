@@ -7,13 +7,13 @@ export default defineConfig({
   server: {
     proxy: {
       '/php': {
-        target: 'http://localhost/MRsysten',
+        target: 'http://localhost:8000',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path
       },
       '/api': {
-        target: 'http://localhost/MRsysten/php/api.php',
+        target: 'http://localhost:8000/php/api.php',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/api/, '')

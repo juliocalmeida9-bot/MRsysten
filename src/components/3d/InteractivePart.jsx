@@ -85,8 +85,10 @@ export default function InteractivePart({
         depth={geo[2]}
         onPointerDown={handleClick}
         enableEdgesRendering={isSelected}
-        edgesWidth={isSelected ? 4 : 2}
-        edgesColor={isSelected ? Color4.FromHexString("#00f2ffFF") : Color4.FromHexString("#ffffffFF")}
+        edgesWidth={isSelected ? 4 : 1.5}
+        edgesColor={isSelected ? Color4.FromHexString("#00f2ffFF") : Color4.FromHexString("#ffffff44")}
+        showBoundingBox={isSelected}
+        isPickable={true} // The main mesh must be pickable
       >
         <pbrMaterial 
           name={`mat-${part.id}`}

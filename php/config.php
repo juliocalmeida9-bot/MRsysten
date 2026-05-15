@@ -10,7 +10,7 @@ header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization");
 header("Content-Type: application/json; charset=UTF-8");
 
-$host = 'localhost';
+$host = '127.0.0.1';
 $db   = 'MRsysten';
 $user = 'root';
 $pass = ''; 
@@ -36,9 +36,5 @@ foreach ($ports as $p) {
     }
 }
 
-if (!$pdo) {
-     http_response_code(500);
-     echo json_encode(['error' => 'Falha total na conexão SQL: ' . $lastError]);
-     exit;
-}
+// A conexão pode ser nula; os scripts chamadores devem tratar isso se precisarem de fallback.
 

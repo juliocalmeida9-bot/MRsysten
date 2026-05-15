@@ -22,14 +22,8 @@ function callGemini($model, $api_key, $payload, $version = 'v1beta') {
         }
     }
 
-    $is_token = (substr($api_key, 0, 3) === 'AQ.');
-    if ($is_token) {
-        $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent";
-        $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $api_key];
-    } else {
-        $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent?key=" . $api_key;
-        $headers = ['Content-Type: application/json'];
-    }
+    $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent?key=" . $api_key;
+    $headers = ['Content-Type: application/json'];
 
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -49,34 +43,67 @@ try {
     $data = json_decode($raw_input, true);
     $messages = $data['messages'] ?? [];
     
-    $stmt = $pdo->prepare("SELECT config_value FROM global_configs WHERE config_key = 'GEMINI_API_KEY'");
-    $stmt->execute();
-    $api_key = trim($stmt->fetchColumn());
-    if (!$api_key) throw new Exception("API Key não configurada.");
+    $api_key = "";
+    if ($pdo) {
+        $stmt = $pdo->prepare("SELECT config_value FROM global_configs WHERE config_key = 'GEMINI_API_KEY'");
+        $stmt->execute();
+        $api_key = trim($stmt->fetchColumn());
+    }
 
-    $system_instruction = "Você é o MR Assistant, consultor técnico de marcenaria 4.0.";
+    if (empty($api_key)) {
+        $api_key = 'AQ.Ab8RN6KfbKNePjLIylWViQJKscBJtKXzRn8kBoNxI42ya2AbYQ';
+    }
+
+    $system_instruction = "Você é o MR Assistant, consultor técnico de marcenaria 4.0. 
+    Expertise: Design de móveis sob medida, materiais (MDF, MDP, Madeiras), ferragens e processos industriais.
+    
+    GERAÇÃO DE IMAGENS: 
+    - Se o usuário pedir para ver, gerar, criar ou desenhar um móvel ou ambiente, você deve criar uma descrição visual ULTRA DETALHADA em inglês para um gerador de imagens.
+    - O prompt deve incluir: estilo (Modern, Industrial, Nordic), material, iluminação (Studio Lighting), resolução (8k, photorealistic).
+    - Retorne a imagem no corpo da resposta usando a sintaxe Markdown: ![Furniture Description](https://image.pollinations.ai/prompt/[PROMPT_DETALHADO_URL_ENCODED]?width=1024&height=1024&nologo=true&model=flux).
+    - Exemplo: ![Armário de Cozinha Planejado](https://image.pollinations.ai/prompt/Modern%20kitchen%20cabinets%20minimalist%20light%20oak%20wood%20gold%20handles%20photorealistic?width=1024&height=1024&nologo=true)";
+
     $contents = [];
     foreach ($messages as $msg) {
-        if (empty($msg['text'])) continue;
+        if (empty($msg['text']) && empty($msg['image'])) continue;
+        
         if ($msg['role'] === 'system') {
             $system_instruction = $msg['text'];
             continue;
         }
-        $contents[] = ["role" => ($msg['role'] === 'assistant' ? 'model' : 'user'), "parts" => [["text" => $msg['text']]]];
+
+        $parts = [];
+        // Se houver imagem base64 vinda do frontend
+        if (!empty($msg['image']['data'])) {
+            $parts[] = [
+                "inline_data" => [
+                    "mime_type" => $msg['image']['mimeType'] ?? "image/jpeg",
+                    "data" => $msg['image']['data']
+                ]
+            ];
+        }
+
+        // Parte de texto
+        if (!empty($msg['text'])) {
+            $parts[] = ["text" => $msg['text']];
+        }
+
+        $contents[] = [
+            "role" => ($msg['role'] === 'assistant' ? 'model' : 'user'),
+            "parts" => $parts
+        ];
     }
     if (!empty($contents) && $contents[0]['role'] === 'model') array_shift($contents);
 
     $payload = [
         "system_instruction" => ["parts" => [["text" => $system_instruction]]],
         "contents" => $contents,
-        "generationConfig" => ["temperature" => 0.7, "responseMimeType" => "text/plain"]
+        "generationConfig" => ["temperature" => 0.6, "responseMimeType" => "text/plain"]
     ];
 
     // 4. ESTRATÉGIA DE FALLBACK RESILIENTE (Versão Gemini 3.1 Solicitada)
     $attempts = [
-        ['m' => 'gemini-3.1-flash-lite-preview', 'v' => 'v1beta'],
-        ['m' => 'gemini-3.1-flash-live-preview', 'v' => 'v1beta'],
-        ['m' => 'gemini-3-flash', 'v' => 'v1beta'],
+        ['m' => 'gemini-2.5-flash', 'v' => 'v1beta'],
         ['m' => 'gemini-2.0-flash', 'v' => 'v1beta'],
         ['m' => 'gemini-1.5-flash', 'v' => 'v1beta']
     ];

@@ -30,6 +30,8 @@ export const Environment3DProvider = ({ children }) => {
     ceilingColor: '#ffffff',
     ambientLight: 0.7
   });
+  const [renderQuality, setRenderQuality] = useState('low'); // 'low' | 'high'
+  const [isRendering, setIsRendering] = useState(false);
 
   const [activeTab, setActiveTab] = useState('structure');
   const [toolMode, setToolMode]   = useState('select'); // select | move | rotate | scale
@@ -102,7 +104,11 @@ export const Environment3DProvider = ({ children }) => {
     fixtures,
     toggleFixture,
     addModule: (mod) => setModules(prev => [...prev, { ...mod, id: mod.id || Date.now().toString() }]),
-    resetModules: () => setModules([])
+    resetModules: () => setModules([]),
+    renderQuality,
+    setRenderQuality,
+    isRendering,
+    setIsRendering
   };
 
   return (
@@ -139,6 +145,8 @@ export const useEnvironment3D = () => {
       activeTab: 'structure', setActiveTab: () => {},
       addModule: () => {},
       resetModules: () => {},
+      renderQuality: 'low', setRenderQuality: () => {},
+      isRendering: false, setIsRendering: () => {},
     };
   }
   return context;

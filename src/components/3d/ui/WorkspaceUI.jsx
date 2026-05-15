@@ -9,9 +9,10 @@ import {
 export default function WorkspaceUI({ standalone = false, currentPanel = null }) {
   const { 
     currentMode, setSelectedModuleId, selectedModuleId,
+    selectedPieceId, setSelectedPieceId,
     allOpen, setAllOpen, hideDoors, setHideDoors,
     hideShell, setHideShell, ledsOn, setLedsOn,
-    modules, roomConfig, updateRoomConfig,
+    modules, setModules, roomConfig, updateRoomConfig,
     fixtures, toggleFixture, addModule, resetModules
   } = useEnvironment3D();
 
@@ -163,22 +164,128 @@ export default function WorkspaceUI({ standalone = false, currentPanel = null })
         );
 
       case 'pieces':
+        const selectedPiece = selectedModule?.pieces?.find(p => p.id === selectedPieceId);
+
+        const updatePiece = (id, field, value) => {
+          setModules(prev => prev.map(mod => {
+            if (mod.id !== selectedModuleId) return mod;
+            return {
+              ...mod,
+              pieces: mod.pieces.map(p => {
+                if (p.id !== id) return p;
+                const newP = { ...p };
+                if (field === 'geometry') {
+                   // Ensure it's a new array
+                   const geo = [...(p.geometry || [0,0,0])];
+                   geo[value.index] = value.val;
+                   newP.geometry = geo;
+                } else {
+                   newP[field] = value;
+                }
+                return newP;
+              })
+            };
+          }));
+        };
+
         return (
           <div>
-            <SectionLabel mt={false}>Lista de Corte Técnica</SectionLabel>
+            <SectionLabel mt={false}>Componentes do Módulo</SectionLabel>
+            
             {selectedModule ? (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
-                <thead><tr style={{ backgroundColor: '#f1f5f9' }}>{['Peça', 'L', 'A', 'E'].map(h => (<th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: '900', color: '#64748b' }}>{h}</th>))}</tr></thead>
-                <tbody>{selectedModule.pieces?.map((p, i) => (
-                  <tr key={i} style={{ borderBottom: '1px solid #f8fafc' }}>
-                    <td style={{ padding: '10px', fontWeight: '700', color: '#334155' }}>{p.name}</td>
-                    <td style={{ padding: '10px', color: '#64748b' }}>{(p.geometry?.[0]*1000).toFixed(0)}</td>
-                    <td style={{ padding: '10px', color: '#64748b' }}>{(p.geometry?.[1]*1000).toFixed(0)}</td>
-                    <td style={{ padding: '10px', color: '#64748b' }}>{(p.geometry?.[2]*1000).toFixed(0)}mm</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            ) : <div style={{ padding: '32px', textAlign: 'center', color:'#94a3b8', fontSize:'11px' }}>Selecione um módulo na cena para ver as peças.</div>}
+              <>
+                {/* PIECE LIST */}
+                <div style={{ maxHeight: '180px', overflowY: 'auto', marginBottom: '20px', backgroundColor: '#f8fafc', borderRadius: '14px', padding: '10px' }}>
+                  {selectedModule.pieces?.map(p => (
+                    <div 
+                      key={p.id} 
+                      onClick={() => setSelectedPieceId(p.id)}
+                      style={{ 
+                        padding: '10px 12px', 
+                        borderRadius: '10px', 
+                        cursor: 'pointer', 
+                        fontSize: '11px', 
+                        display: 'flex', 
+                        justifyContent: 'space-between',
+                        backgroundColor: selectedPieceId === p.id ? '#fff' : 'transparent',
+                        boxShadow: selectedPieceId === p.id ? '0 2px 6px rgba(0,0,0,0.05)' : 'none',
+                        border: selectedPieceId === p.id ? '1px solid #bfdbfe' : '1px solid transparent',
+                        color: selectedPieceId === p.id ? '#2563eb' : '#64748b',
+                        fontWeight: selectedPieceId === p.id ? '800' : '500',
+                        marginBottom: '4px'
+                      }}
+                    >
+                      <span>{p.name}</span>
+                      <span style={{ fontSize: '9px', opacity: 0.6 }}>{(p.geometry?.[0]*1000).toFixed(0)}x{(p.geometry?.[1]*1000).toFixed(0)}mm</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* PROPERTY EDITOR */}
+                {selectedPiece && (
+                  <div className="animate-fade-in" style={{ padding: '20px', borderRadius: '20px', backgroundColor: '#eff6ff', border: '1.5px solid #bfdbfe' }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:'8px', marginBottom:'16px' }}>
+                      <Settings size={14} color="#2563eb" />
+                      <span style={{ fontSize: '11px', fontWeight: '900', color: '#1e40af', textTransform: 'uppercase' }}>Propriedades da Peça</span>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div>
+                        <label style={{ fontSize: '9px', color: '#64748b', fontWeight: 'bold' }}>LARGURA (M)</label>
+                        <input 
+                          type="number" step="0.01" 
+                          value={selectedPiece.geometry?.[0] || 0} 
+                          onChange={(e) => updatePiece(selectedPiece.id, 'geometry', { index: 0, val: parseFloat(e.target.value) })}
+                          style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #dbeafe', fontSize:'12px', outline:'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '9px', color: '#64748b', fontWeight: 'bold' }}>ALTURA (M)</label>
+                        <input 
+                          type="number" step="0.01" 
+                          value={selectedPiece.geometry?.[1] || 0} 
+                          onChange={(e) => updatePiece(selectedPiece.id, 'geometry', { index: 1, val: parseFloat(e.target.value) })}
+                          style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #dbeafe', fontSize:'12px', outline:'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '9px', color: '#64748b', fontWeight: 'bold' }}>PROFUNDIDADE (M)</label>
+                        <input 
+                          type="number" step="0.01" 
+                          value={selectedPiece.geometry?.[2] || 0} 
+                          onChange={(e) => updatePiece(selectedPiece.id, 'geometry', { index: 2, val: parseFloat(e.target.value) })}
+                          style={{ width:'100%', padding:'8px', borderRadius:'8px', border:'1px solid #dbeafe', fontSize:'12px', outline:'none' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '9px', color: '#64748b', fontWeight: 'bold' }}>COR HEX</label>
+                        <input 
+                          type="color" 
+                          value={selectedPiece.color || '#ffffff'} 
+                          onChange={(e) => updatePiece(selectedPiece.id, 'color', e.target.value)}
+                          style={{ width:'100%', height:'32px', padding:'2px', borderRadius:'8px', border:'1px solid #dbeafe' }}
+                        />
+                      </div>
+                    </div>
+
+                    <button 
+                      onClick={() => {
+                        setModules(prev => prev.map(mod => {
+                          if (mod.id !== selectedModuleId) return mod;
+                          return { ...mod, pieces: mod.pieces.filter(p => p.id !== selectedPieceId) };
+                        }));
+                        setSelectedPieceId(null);
+                      }}
+                      style={{ width:'100%', marginTop:'16px', padding:'10px', borderRadius:'10px', border:'none', backgroundColor:'rgba(239,68,68,0.1)', color:'#ef4444', fontSize:'11px', fontWeight:'700', cursor:'pointer' }}
+                    >
+                      Excluir Peça Selecionada
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div style={{ padding: '32px', textAlign: 'center', color:'#94a3b8', fontSize:'11px' }}>Selecione um móvel no ambiente 3D para listar e alterar suas peças.</div>
+            )}
           </div>
         );
 

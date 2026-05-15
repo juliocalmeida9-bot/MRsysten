@@ -75,10 +75,7 @@ try {
     ];
 
     $attempts = [
-        ['m' => 'gemini-3.1-flash-lite-preview', 'v' => 'v1beta'],
-        ['m' => 'gemini-3.1-flash-live-preview', 'v' => 'v1beta'],
-        ['m' => 'gemini-2.0-flash', 'v' => 'v1beta'],
-        ['m' => 'gemini-1.5-flash', 'v' => 'v1beta']
+        ['m' => 'gemini-3.1-flash-lite-preview', 'v' => 'v1beta']
     ];
 
     $lastResponse = null;

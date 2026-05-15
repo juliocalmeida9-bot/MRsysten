@@ -45,8 +45,10 @@ export default function FurniturePiece({ piece, moduleId }) {
       height={height}
       depth={depth}
       enableEdgesRendering={isSelected || isTechnical}
-      edgesWidth={isSelected ? 4.0 : 2.0}
-      edgesColor={isSelected ? Color4.FromHexString("#007bffFF") : Color4.FromHexString("#333333FF")}
+      edgesWidth={isSelected ? 4.0 : 1.5}
+      edgesColor={isSelected ? Color4.FromHexString("#00f2ffFF") : Color4.FromHexString("#ffffff44")}
+      showBoundingBox={isSelected}
+      isPickable={true}
     >
       <standardMaterial 
         name={`piece-mat-${piece.id}`}

@@ -22,14 +22,8 @@ function callGemini($model, $api_key, $payload, $version = 'v1beta') {
         }
     }
 
-    $is_token = (substr($api_key, 0, 3) === 'AQ.');
-    if ($is_token) {
-        $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent";
-        $headers = ['Content-Type: application/json', 'Authorization: Bearer ' . $api_key];
-    } else {
-        $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent?key=" . $api_key;
-        $headers = ['Content-Type: application/json'];
-    }
+    $url = "https://generativelanguage.googleapis.com/$version/models/$model:generateContent?key=" . $api_key;
+    $headers = ['Content-Type: application/json'];
 
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -48,25 +42,47 @@ try {
     $raw_input = file_get_contents('php://input');
     $data = json_decode($raw_input, true);
     $user_prompt = $data['prompt'] ?? '';
+    $image_base64 = $data['image'] ?? null; // Esperado: "data:image/jpeg;base64,..."
     
-    $stmt = $pdo->prepare("SELECT config_value FROM global_configs WHERE config_key = 'GEMINI_API_KEY'");
-    $stmt->execute();
-    $api_key = trim($stmt->fetchColumn());
+    $parts = [["text" => $user_prompt]];
+    
+    if ($image_base64 && strpos($image_base64, 'base64,') !== false) {
+        $exploded = explode('base64,', $image_base64);
+        $mime_part = explode(':', $exploded[0]);
+        $mime_type = str_replace(';base64', '', $mime_part[1] ?? 'image/jpeg');
+        $data_part = $exploded[1];
+        
+        $parts[] = [
+            "inline_data" => [
+                "mime_type" => $mime_type,
+                "data" => $data_part
+            ]
+        ];
+    }
 
-    $system_instruction = "Você é o Gerador de JSON do MRsysten. Retorne apenas JSON seguindo o esquema solicitado.";
+    $api_key = "";
+    if ($pdo) {
+        $stmt = $pdo->prepare("SELECT config_value FROM global_configs WHERE config_key = 'GEMINI_API_KEY'");
+        $stmt->execute();
+        $api_key = trim($stmt->fetchColumn());
+    }
+
+    if (empty($api_key)) {
+        $api_key = 'AQ.Ab8RN6KfbKNePjLIylWViQJKscBJtKXzRn8kBoNxI42ya2AbYQ';
+    }
+
+    $system_instruction = "Você é o Gerador de JSON do MRsysten. Retorne apenas JSON seguindo o esquema solicitado. Se houver imagem, analise o ambiente primeiro para gerar as proporções reais.";
 
     $payload = [
         "system_instruction" => ["parts" => [["text" => $system_instruction]]],
-        "contents" => [["parts" => [["text" => $user_prompt]]]],
+        "contents" => [["parts" => $parts]],
         "generationConfig" => ["temperature" => 0.1, "responseMimeType" => "application/json"]
     ];
 
     $attempts = [
-        ['m' => 'gemini-3.1-flash-lite-preview', 'v' => 'v1beta'],
-        ['m' => 'gemini-3.1-flash-live-preview', 'v' => 'v1beta'],
+        ['m' => 'gemini-2.5-flash', 'v' => 'v1beta'],
         ['m' => 'gemini-2.0-flash', 'v' => 'v1beta'],
-        ['m' => 'gemini-1.5-flash', 'v' => 'v1beta'],
-        ['m' => 'gemini-1.5-flash', 'v' => 'v1']
+        ['m' => 'gemini-1.5-flash', 'v' => 'v1beta']
     ];
 
     $lastResponse = null;

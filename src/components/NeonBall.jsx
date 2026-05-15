@@ -35,15 +35,76 @@ const NeonBall = ({ context = {} }) => {
 
   if (!user) return null;
 
+  const [selectedImage, setSelectedImage] = useState(null); // Full screen modal
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef(null);
+
   // Simple Markdown-lite formatter
   const formatText = (text) => {
+    // Images: ![alt](url)
+    let formatted = text.replace(/!\[(.*?)\]\((.*?)\)/g, (match, alt, url) => {
+      return `
+        <div class="image-container" style="margin: 10px 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--glass-border); box-shadow: var(--neon-glow-soft); transition: all 0.3s ease;">
+          <img src="${url}" alt="${alt}" class="expandable-image" style="width: 100%; display: block; cursor: pointer;" />
+          <div style="padding: 8px; font-size: 0.7rem; color: var(--text-muted); background: rgba(0,0,0,0.4); text-align: center;">${alt}</div>
+        </div>
+      `;
+    });
+
     // Bold: **text**
-    let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--neon-cyan)">$1</strong>');
+    formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--neon-cyan)">$1</strong>');
     // Lists: - item
     formatted = formatted.replace(/^- (.*)$/gm, '<li style="margin-left: 1rem; margin-bottom: 0.3rem">$1</li>');
     // Newlines
     formatted = formatted.replace(/\n/g, '<br />');
     return <div dangerouslySetInnerHTML={{ __html: formatted }} />;
+  };
+
+  // Delegate clicks in messages for image expansion
+  useEffect(() => {
+    const handleImageClick = (e) => {
+        if (e.target.classList.contains('expandable-image')) {
+            setSelectedImage(e.target.src);
+        }
+    };
+    document.addEventListener('click', handleImageClick);
+    return () => document.removeEventListener('click', handleImageClick);
+  }, []);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+        alert('Por favor, envie apenas imagens.');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+        const base64 = event.target.result.split(',')[1];
+        const mimeType = file.type;
+        
+        // Adiciona a imagem à conversa visualmente
+        const userMessage = { 
+            role: 'user', 
+            text: `![Imagem Enviada](${event.target.result})\nAnalisando imagem...`,
+            imageData: base64,
+            mimeType: mimeType
+        };
+        
+        setMessages(prev => [...prev, userMessage]);
+        setLoading(true);
+        
+        try {
+            await processAIRequest([...messages, userMessage]);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSend = async (e) => {
@@ -56,58 +117,52 @@ const NeonBall = ({ context = {} }) => {
     setLoading(true);
 
     try {
+        await processAIRequest([...messages, userMessage]);
+    } catch (err) {
+        console.error(err);
+    } finally {
+        setLoading(false);
+    }
+  };
+
+  const processAIRequest = async (chatHistory) => {
+    try {
+      // Prepara mensagens para o backend, incluindo imagens se houver
+      const formattedMessages = chatHistory.map(m => ({
+          role: m.role,
+          text: m.text,
+          image: m.imageData ? { data: m.imageData, mimeType: m.mimeType } : null
+      }));
+
       const response = await fetch('/php/gemini_talk.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           tenant_id: user?.tenant_id || 1,
-          messages: [...messages, userMessage],
+          messages: formattedMessages,
           context: context
         })
       });
 
       const textResponse = await response.text();
-      console.log('Resposta bruta do servidor:', textResponse);
-
       let data;
       try {
         data = JSON.parse(textResponse);
       } catch (e) {
-        console.error('Erro ao analisar JSON. Texto recebido:', textResponse);
-        throw new Error("O servidor retornou uma resposta inválida (não JSON). Verifique os logs do PHP.");
+        throw new Error("O servidor retornou uma resposta inválida.");
       }
       
-      if (response.status === 429) {
-        throw new Error("Limite de requisições atingido. Por favor, aguarde alguns segundos e tente novamente.");
-      }
-
-      if (!response.ok) {
-        // Tratar erro estruturado do Gemini ou erro de string do PHP
-        const errorMessage = typeof data.error === 'object' 
-          ? (data.error.message || JSON.stringify(data.error)) 
-          : (data.error || 'Erro na comunicação com a IA');
-        throw new Error(errorMessage);
-      }
+      if (!response.ok) throw new Error(data.error || 'Erro na comunicação');
 
       setMessages(prev => [
         ...prev, 
         { role: 'assistant', text: data.reply }
       ]);
     } catch (error) {
-      console.error('Erro no chatbot:', error);
-      
-      // Limpar mensagens de erro técnicas para o usuário, mas manter a essência
-      let userFriendlyError = error.message;
-      if (userFriendlyError.includes('Unexpected token')) {
-        userFriendlyError = "O servidor PHP não respondeu corretamente. Verifique se o Laragon está ligado.";
-      }
-
       setMessages(prev => [
         ...prev, 
-        { role: 'assistant', text: "⚠️ " + (userFriendlyError || "Desculpe, ocorreu um erro inesperado. Tente novamente.") }
+        { role: 'assistant', text: "⚠️ " + error.message }
       ]);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -201,13 +256,44 @@ const NeonBall = ({ context = {} }) => {
             display: 'flex',
             gap: '0.8rem',
             background: 'rgba(0,0,0,0.4)',
-            backdropFilter: 'blur(10px)'
+            backdropFilter: 'blur(10px)',
+            alignItems: 'center'
           }}>
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileUpload} 
+                accept="image/*" 
+                style={{ display: 'none' }} 
+            />
+            <button 
+                type="button" 
+                onClick={() => fileInputRef.current.click()}
+                disabled={loading}
+                style={{
+                    background: 'rgba(255,255,255,0.05)',
+                    border: '1px solid var(--glass-border)',
+                    borderRadius: '50%',
+                    width: '40px',
+                    height: '40px',
+                    color: 'var(--neon-cyan)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '1.2rem',
+                    transition: 'all 0.3s'
+                }}
+                title="Enviar Imagem"
+            >
+                📷
+            </button>
+
             <input 
               type="text" 
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Pergunte sobre projetos ou estoque..."
+              placeholder="Pergunte ou envie uma foto..."
               disabled={loading}
               style={{ 
                 flex: 1, 
@@ -244,6 +330,59 @@ const NeonBall = ({ context = {} }) => {
         </div>
       )}
       
+      {/* Full Screen Image Modal */}
+      {selectedImage && (
+        <div 
+            style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                width: '100vw',
+                height: '100vh',
+                background: 'rgba(0,0,0,0.95)',
+                zIndex: 9999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'zoom-out',
+                backdropFilter: 'blur(10px)',
+                animation: 'fadeIn 0.3s ease'
+            }}
+            onClick={() => setSelectedImage(null)}
+        >
+            <button 
+                onClick={() => setSelectedImage(null)}
+                style={{
+                    position: 'absolute',
+                    top: '30px',
+                    right: '30px',
+                    background: 'rgba(255,255,255,0.1)',
+                    border: 'none',
+                    color: '#fff',
+                    fontSize: '2rem',
+                    width: '60px',
+                    height: '60px',
+                    borderRadius: '50%',
+                    cursor: 'pointer'
+                }}
+            >
+                ×
+            </button>
+            <img 
+                src={selectedImage} 
+                alt="Full preview" 
+                style={{ 
+                    maxHeight: '90vh', 
+                    maxWidth: '90vw', 
+                    objectFit: 'contain', 
+                    borderRadius: '8px',
+                    boxShadow: '0 0 50px rgba(0,0,0,0.5)',
+                    border: '1px solid rgba(255,255,255,0.1)'
+                }} 
+            />
+        </div>
+      )}
+
       {/* Floating Action Button */}
       <div 
         className="neon-ball" 
@@ -263,6 +402,10 @@ const NeonBall = ({ context = {} }) => {
         @keyframes typingPulse {
           0%, 100% { opacity: 0.3; transform: scale(0.8); }
           50% { opacity: 1; transform: scale(1.2); }
+        }
+        .expandable-image:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
         }
       `}</style>
     </div>
