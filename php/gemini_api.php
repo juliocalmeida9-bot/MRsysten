@@ -68,7 +68,7 @@ try {
     }
 
     if (empty($api_key)) {
-        $api_key = 'AQ.Ab8RN6KfbKNePjLIylWViQJKscBJtKXzRn8kBoNxI42ya2AbYQ';
+        $api_key = '';
     }
 
     $system_instruction = "Você é o Gerador de JSON do MRsysten. Retorne apenas JSON seguindo o esquema solicitado. Se houver imagem, analise o ambiente primeiro para gerar as proporções reais.";

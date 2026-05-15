@@ -1,7 +1,7 @@
 <?php
 require_once 'php/config.php';
 
-$new_key = 'AIzaSyARguirOFNvSwUF8HR44GDea2aCVRVnrPE';
+$new_key = ''; // INSIRA A CHAVE AQUI PARA ATUALIZAR O BANCO
 
 try {
     $stmt = $pdo->prepare("UPDATE global_configs SET config_value = ? WHERE config_key = 'GEMINI_API_KEY'");

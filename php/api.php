@@ -26,9 +26,9 @@ switch ($action) {
             }
         }
         
-        // Se a chave não estiver nas configs (ou DB offline), injetamos a chave de fallback para o UI mostrar 'Online'
+        // Se a chave não estiver nas configs (ou DB offline), deixamos vazio para o usuário configurar no painel
         if (empty($configs['GEMINI_API_KEY'])) {
-            $configs['GEMINI_API_KEY'] = 'AQ.Ab8RN6KfbKNePjLIylWViQJKscBJtKXzRn8kBoNxI42ya2AbYQ';
+            $configs['GEMINI_API_KEY'] = '';
         }
         
         echo json_encode($configs);
